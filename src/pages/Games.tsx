@@ -4,6 +4,7 @@ import GameCard from '../components/GameCard'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import type { Status } from '../types/status'
 import { useState } from 'react'
+import { filterGames } from '../utils/filterGames'
 
 const Games = () => {
   const [filter, setFilter] = useLocalStorage<Status | null>('gameFilter', null)
@@ -11,13 +12,7 @@ const Games = () => {
   const [search, setSearch] = useState('')
   const { isLoading: isLoadingAll, games: allGames } = useGames(null)
 
-  const normalizedSearch = search.trim().toLowerCase()
-  const visibleGames = games.filter((game) => {
-    const matchesSearch =
-      game.title.toLowerCase().includes(normalizedSearch) ||
-      game.platform.toLowerCase().includes(normalizedSearch)
-    return matchesSearch
-  })
+  const visibleGames = filterGames(games, search)
 
   return (
     <div className="mx-auto max-w-6xl p-6">
