@@ -22,5 +22,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "cypress/support/component.ts"]
+  "include": ["src", "cypress/support/component.ts", "cypress/e2e"]
 }
