@@ -37,4 +37,13 @@ describe('Search games', () => {
 
     cy.contains('p', 'No games found.').should('be.visible')
   })
+
+  it('should ignore leading and trailing spaces when searching', () => {
+    cy.contains('h2', 'Zelda').should('be.visible')
+
+    cy.get('[aria-label="Search games or console"]').type('Zelda ')
+
+    cy.get('ul li').should('have.length', 1)
+    cy.contains('h2', 'Zelda').should('be.visible')
+  })
 })
