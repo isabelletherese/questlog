@@ -10,6 +10,32 @@ Inlämningsuppgift där en React-app för en personlig spelbacklog byggdes. Appe
 
 **Handle i API:t:** `isabelletherese`
 
+---
+
+## 🧪 Testning – Inlämningsuppgift 1
+
+Projektet har vidareutvecklats inom kursen Testning med fokus på automatiserade E2E-tester i Cypress.
+
+Totalt har 11 E2E-tester implementerats fördelade på tre testsviter:
+
+- Sökning av spel
+- Filtrering av spel
+- Spelhantering (skapa, redigera och radera spel)
+
+### AI-användning
+
+Under arbetet har jag använt ChatGPT och Codex som stöd för att resonera kring testfall, förstå Cypress och få återkoppling på min kod.
+
+Jag har främst efterfrågat ledtrådar, kodexempel och förklaringar för att själv kunna resonera kring och skriva mina tester.
+
+Ett exempel där jag behövde justera ett AI-förslag var vid testning av obligatoriska formulärfält. AI föreslog att jag skulle kontrollera att titelfältet var ogiltigt med `:invalid`. Jag insåg att detta endast bekräftade att ett obligatoriskt fält var ogiltigt och det jag egentligen ville kontrollera var om användaren kunde skicka formuläret trots att titeln saknades.
+
+Jag ändrade därför komponenttestet så att det simulerade en användare som fyller i alla obligatoriska uppgifter förutom titeln och sedan klickar på Add game. Därefter kontrollerade jag att `onSubmit`, funktionen som hanterar inskickningen av formuläret, inte anropades.
+
+Detta lärde mig vikten av att kritiskt granska AI-genererade förslag och säkerställa att testerna verkligen kontrollerar det beteende jag vill testa.
+
+---
+
 ## Teknik
 
 **💻 Utveckling**
