@@ -3,38 +3,7 @@ import { API_URL } from '../../src/config'
 describe('Game management', () => {
   let createdGameId: string | null = null
 
-  beforeEach(() => {
-    createdGameId = null
-    cy.visit('/')
-  })
-
-  afterEach(() => {
-    if (createdGameId) {
-      cy.request('DELETE', `${API_URL}/games/${createdGameId}`).then(() => {
-        createdGameId = null
-      })
-    }
-  })
-
-  it('should prevent adding a game without a title', () => {
-    cy.get('[aria-label="Open menu"]').click()
-    cy.contains('a', '+ Add new game').click()
-    cy.url().should('include', '/games/new')
-
-    cy.get('#platform').type('Nintendo Switch')
-    cy.contains('button', 'Add Game').click()
-
-    cy.get('#title').should('match', ':invalid')
-    cy.get('#title').should('have.focus')
-
-    cy.url().should('include', '/games/new')
-  })
-
-  it('should allow the user to add a new game', () => {
-    cy.get('[aria-label="Open menu"]').click()
-    cy.contains('a', '+ Add new game').click()
-    cy.url().should('include', '/games/new')
-
+  const createTestGame = () => {
     cy.get('#title').type('The Sims')
     cy.get('#platform').type('PC')
     cy.get('#status').select('completed')
@@ -48,6 +17,36 @@ describe('Game management', () => {
     cy.location('pathname').then((path) => {
       createdGameId = path.split('/')[2]
     })
+  }
+
+  beforeEach(() => {
+    createdGameId = null
+    cy.visit('/')
+    cy.get('[aria-label="Open menu"]').click()
+    cy.contains('a', '+ Add new game').click()
+    cy.url().should('include', '/games/new')
+  })
+
+  afterEach(() => {
+    if (createdGameId) {
+      cy.request('DELETE', `${API_URL}/games/${createdGameId}`).then(() => {
+        createdGameId = null
+      })
+    }
+  })
+
+  it('should prevent adding a game without a title', () => {
+    cy.get('#platform').type('Nintendo Switch')
+    cy.contains('button', 'Add Game').click()
+
+    cy.get('#title').should('match', ':invalid')
+    cy.get('#title').should('have.focus')
+
+    cy.url().should('include', '/games/new')
+  })
+
+  it('should allow the user to add a new game', () => {
+    createTestGame()
 
     cy.contains('h1', 'The Sims').should('be.visible')
     cy.contains('p', 'PC').should('be.visible')
@@ -60,23 +59,7 @@ describe('Game management', () => {
   })
 
   it('should allow the user to edit a game', () => {
-    cy.get('[aria-label="Open menu"]').click()
-    cy.contains('a', '+ Add new game').click()
-    cy.url().should('include', '/games/new')
-
-    cy.get('#title').type('The Sims')
-    cy.get('#platform').type('PC')
-    cy.get('#status').select('completed')
-    cy.get('#rating').select('3')
-
-    cy.contains('button', 'Add Game').click()
-
-    cy.url().should('not.include', '/games/new')
-    cy.url().should('include', '/games/')
-
-    cy.location('pathname').then((path) => {
-      createdGameId = path.split('/')[2]
-    })
+    createTestGame()
 
     cy.contains('button', 'Edit').click()
 
@@ -92,23 +75,7 @@ describe('Game management', () => {
   })
 
   it('should allow the user to delete a game', () => {
-    cy.get('[aria-label="Open menu"]').click()
-    cy.contains('a', '+ Add new game').click()
-    cy.url().should('include', '/games/new')
-
-    cy.get('#title').type('The Sims')
-    cy.get('#platform').type('PC')
-    cy.get('#status').select('completed')
-    cy.get('#rating').select('3')
-
-    cy.contains('button', 'Add Game').click()
-
-    cy.url().should('not.include', '/games/new')
-    cy.url().should('include', '/games/')
-
-    cy.location('pathname').then((path) => {
-      createdGameId = path.split('/')[2]
-    })
+    createTestGame()
 
     cy.contains('h1', 'The Sims').should('be.visible')
 
