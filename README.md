@@ -6,9 +6,107 @@ Inlämningsuppgift där en React-app för en personlig spelbacklog byggdes. Appe
 
 **Live-sida:** [https://isabelletherese-questlog.vercel.app/](https://isabelletherese-questlog.vercel.app/)
 
-**Målbetyg:** VG
-
 **Handle i API:t:** `isabelletherese`
+
+---
+
+## 🧪 Testning – Inlämningsuppgift 1
+
+Projektet har vidareutvecklats inom kursen Testning med fokus på automatiserade E2E-tester i Cypress.
+
+### Testkommandon
+
+Starta utvecklingsservern med `npm run dev` och låt den vara igång på `http://localhost:5173`. Kör sedan något av följande kommandon i en annan terminal.
+
+| Kommando           | Beskrivning                                                              |
+| ------------------ | ------------------------------------------------------------------------ |
+| `npm run test:e2e` | Kör alla E2E-tester och visar resultatet i terminalen.                   |
+| `npm run cypress`  | Öppnar Cypress där du kan välja E2E Testing och köra en testfil i taget. |
+
+Testerna använder det riktiga API:t. Flera tester förutsätter att biblioteket innehåller fem spel, däribland Zelda. Testerna för spelhantering skapar och raderar spel.
+
+### Testtabell
+
+| Testfil                                  | Användarflöde | Vad testas                                                                                       | Antal |
+| ---------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------ | ----: |
+| [search.cy.ts](cypress/e2e/search.cy.ts) | Sökning       | Sökning på titel och plattform, sökningar utan träffar och sökord med avslutande mellanslag.     |     4 |
+| [filter.cy.ts](cypress/e2e/filter.cy.ts) | Filtrering    | Filtrering på status, återställning med All och att valt filter finns kvar efter omladdning.     |     3 |
+| [games.cy.ts](cypress/e2e/games.cy.ts)   | Spelhantering | Skapa, redigera och radera spel samt försöka lägga till ett spel utan titel (negativt testfall). |     4 |
+
+Totalt 11 E2E-tester fördelade på tre användarflöden.
+
+### Upptäckt och åtgärdad bugg
+
+#### Problembeskrivning
+
+En sökning på `Zelda` gav en träff. Om användaren råkade lägga till ett mellanslag efter titeln försvann spelet från sökresultatet.
+
+#### Testet som misslyckades
+
+I `search.cy.ts` kontrollerade jag först att Zelda fanns i listan. Sedan sökte jag på titeln med ett extra mellanslag på slutet.
+
+```ts
+cy.contains('h2', 'Zelda').should('be.visible')
+
+cy.get('[aria-label="Search games or console"]').type('Zelda ')
+
+cy.get('ul li').should('have.length', 1)
+cy.contains('h2', 'Zelda').should('be.visible')
+```
+
+Testet misslyckades eftersom listan innehöll noll spel när testet förväntade sig ett.
+
+#### Orsak
+
+I `Games.tsx` omvandlades söktexten till små bokstäver med `toLowerCase()`. Mellanslaget fanns kvar och blev därför en del av texten som `includes()` letade efter.
+
+#### Åtgärd
+
+Jag använde `trim()` för att ta bort mellanslag i början och slutet av söktexten. Samma söktext används sedan för både titel och plattform.
+
+```ts
+const normalizedSearch = search.trim().toLowerCase()
+const visibleGames = games.filter((game) => {
+  const matchesSearch =
+    game.title.toLowerCase().includes(normalizedSearch) ||
+    game.platform.toLowerCase().includes(normalizedSearch)
+  return matchesSearch
+})
+```
+
+### Reflektion
+
+#### Val av testverktyg
+
+Jag valde Cypress eftersom det fanns demovideor i kursen som jag kunde följa och lära mig av vilket gjorde det enklare för mig att komma igång med E2E-testningen. Något jag uppskattar med Cypress är att jag visuellt kan följa varje steg i ett test och se hur applikationen reagerar. Det underlättar även felsökningen eftersom jag kan gå tillbaka och se vad som hände när ett test misslyckades.
+
+#### Kvalitetssäkring
+
+- **Prettier** använder jag för att få en konsekvent kodstil genom hela projektet. Eftersom jag använder det som ett tillägg i VS Code kan jag fokusera på att skriva kod utan att behöva lägga tid på formatering, samtidigt som koden blir mer lättläst.
+
+- **ESLint** använder jag för att få löpande återkoppling på min kod under utvecklingen och uppmärksammas på potentiella problem, exempelvis oanvända variabler eller saknade beroenden i `useEffect`. Jag brukar även köra `npm run lint` som en avslutande kontroll av hela projektet.
+
+#### Användning av AI
+
+Under arbetet har jag använt ChatGPT och Codex som stöd, framför allt när jag fastnat eller behövt få något förklarat mer ingående. Jag har främst efterfrågat guidning istället för färdiga lösningar för att själv få resonera mig fram till hur jag ska lösa problemen. Vid vissa tillfällen har jag även fått kodförslag som jag kunnat resonera kring och få förklarade för mig, för att sedan kunna skriva min egen kod och förstå varför den fungerar.
+
+För mig är det viktigt när jag använder AI som hjälp att förstå varför jag ska göra på ett visst sätt. Jag ifrågasätter mycket och vill ha förklaringar till sådant jag inte förstår. Jag upplever ibland att AI komplicerar saker mer än nödvändigt, vilket visade sig i ett av testerna jag skrev.
+
+Det var ett test där jag skulle hämta ett spels ID från URL:en för att kunna radera testdatan efter varje test. AI föreslog att jag skulle använda `split()` för att dela upp sökvägen och sedan plocka ut spelets ID. Jag ifrågasatte om det verkligen var nödvändigt att dela upp strängen när jag redan visste vilken del av sökvägen jag ville ta bort. Jag valde därför att använda `replace()` istället, vilket jag tyckte gjorde koden enklare och mer lättläst.
+
+Jag upplever däremot att AI är särskilt användbart för att få nya perspektiv och upptäcka potentiella problem som jag själv inte tänkt på.
+
+Ett exempel är när jag tog hjälp av AI för att identifiera en möjlig bugg i sökfunktionen. Jag fick då förslaget att testa vad som händer om användaren råkar skriva mellanslag före eller efter en speltitel. Genom att skriva ett E2E-test kunde jag bekräfta att sökningen inte fungerade som förväntat. Efter att ha resonerat kring problemet kom jag själv fram till att `trim()` skulle kunna lösa det.
+
+Det jag framför allt tar med mig är vikten av att kritiskt granska de förslag jag får eftersom det ofta finns flera sätt att lösa samma problem. För mig handlar det också om att själv kunna motivera mina val och säkerställa att testerna faktiskt kontrollerar det beteende jag vill testa.
+
+### Testresultat
+
+#### E2E-tester (Cypress)
+
+![Testresultat för E2E-tester i Cypress](src/assets/screenshots/e2e_results.png)
+
+---
 
 ## Teknik
 
