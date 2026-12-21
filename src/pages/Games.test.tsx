@@ -43,6 +43,7 @@ describe('GamesPage', () => {
       expect(
         screen.getByText('Could not load games: Server error'),
       ).toBeInTheDocument()
+      expect(screen.queryByText('Showing 0 of 0 games')).not.toBeInTheDocument()
       expect(screen.queryAllByRole('listitem')).toHaveLength(0)
     })
   })
