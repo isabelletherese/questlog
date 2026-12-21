@@ -11,10 +11,11 @@ const Games = () => {
   const [search, setSearch] = useState('')
   const { isLoading: isLoadingAll, games: allGames } = useGames(null)
 
+  const normalizedSearch = search.trim().toLowerCase()
   const visibleGames = games.filter((game) => {
     const matchesSearch =
-      game.title.toLowerCase().includes(search.toLowerCase()) ||
-      game.platform.toLowerCase().includes(search.toLowerCase())
+      game.title.toLowerCase().includes(normalizedSearch) ||
+      game.platform.toLowerCase().includes(normalizedSearch)
     return matchesSearch
   })
 
