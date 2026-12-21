@@ -6,9 +6,99 @@ Inlämningsuppgift där en React-app för en personlig spelbacklog byggdes. Appe
 
 **Live-sida:** [https://isabelletherese-questlog.vercel.app/](https://isabelletherese-questlog.vercel.app/)
 
-**Målbetyg:** VG
-
 **Handle i API:t:** `isabelletherese`
+
+## Testning – Inlämningsuppgift 2
+
+**Branch:** `feature/integration`
+
+### Testkommandon
+
+| Kommando             | Beskrivning                                                                     |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `npm test`           | Kör enhets- och integrationstester med Vitest samt komponenttester med Cypress. |
+| `npm run test:watch` | Kör Vitest i watch-läge vid filändringar.                                       |
+| `npm run test:e2e`   | Kör E2E-tester med Cypress från inlämningsuppgift 1.                            |
+| `npm run cypress`    | Öppnar Cypress interaktiva gränssnitt.                                          |
+
+### Testtabell
+
+| Testfil               | Typ         | Vad testas                                                                                                                                                                                                                            | Vad mockas                                      |
+| --------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `filterGames.test.ts` | Enhet       | Filtrering på titel och plattform, skiftlägesokänslig sökning, inga matchningar, tom söksträng samt flera matchande spel.                                                                                                             | Inget                                           |
+| `Games.test.tsx`      | Integration | Att spel visas vid lyckad hämtning, att ett felmeddelande visas och spelräknaren döljs vid serverfel (500), samt att ett meddelande visas när spelbiblioteket är tomt.                                                                | API-anrop via `fetch` med `vi.spyOn()`          |
+| `GameForm.cy.tsx`     | Komponent   | Inmatning av titel, val av status och betyg, validering av obligatoriska fält och ogiltig URL, felmeddelande vid misslyckad sparning, inaktiverad knapp under sparning samt att formuläret skickas in exakt en gång med korrekt data. | Formulärets `onSubmit`-funktion med `cy.stub()` |
+| `StatusFilter.cy.tsx` | Komponent   | Att alla fem filterknappar visas, att All är förvalt, att Playing markeras vid klick och att filtret kan återställas till All.                                                                                                        | Inget                                           |
+
+Totalt 22 tester fördelade på 6 enhetstester, 3 integrationstester och 13 komponenttester.
+
+### Upptäckt och åtgärdad bugg
+
+#### Problembeskrivning
+
+Med hjälp av AI identifierade jag en potentiell bugg i spelräknaren som jag sedan kunde bekräfta genom ett misslyckat integrationstest.
+
+Buggen innebar att spelräknaren visades trots att ett eller båda API-anropen misslyckades. Detta gav användaren missvisande information om antalet spel i biblioteket.
+
+#### Testet som misslyckades
+
+I `Games.test.tsx` utökade jag integrationstestet `should display an error message when the server returns 500` med en kontroll av att spelräknaren inte skulle visas vid serverfel.
+
+```tsx
+expect(screen.queryByText('Showing 0 of 0 games')).not.toBeInTheDocument()
+```
+
+Testet misslyckades eftersom spelräknaren fortfarande visades tillsammans med felmeddelandet.
+
+#### Orsak
+
+I min `useGames`-hook har `isLoading` startvärdet `true` för att indikera att hämtningen pågår. När hämtningen avslutas sätts `isLoading` till `false` i ett `finally`-block oavsett om API-anropet lyckas eller misslyckas. Detta görs för att laddningsmeddelandet ska försvinna även om ett fel uppstår.
+
+Problemet var att spelräknaren i `Games.tsx` endast kontrollerade om hämtningarna var avslutade genom villkoret `!isLoading && !isLoadingAll`. Det saknades alltså en kontroll av om båda hämtningarna hade lyckats.
+
+Beroende på vilket API-anrop som misslyckades kunde detta ge olika resultat.
+
+- **Båda API-anropen misslyckades.** `games` och `allGames` behöll sina startvärden i form av tomma arrayer. Eftersom spelräknaren baserades på arrayernas längd visades `Showing 0 of 0 games` vilket gav användaren intrycket av att spelbiblioteket var tomt.
+
+- **Hämtningen av samtliga spel misslyckades.** `games` innehöll de hämtade spelen medan `allGames` fortfarande var en tom array. Detta kunde resultera i att spelräknaren visade exempelvis `Showing 3 of 0 games`.
+
+- **Hämtningen av den filtrerade spellistan misslyckades.** `games` förblev en tom array medan `allGames` innehöll samtliga spel i biblioteket. Detta kunde resultera i att spelräknaren visade exempelvis `Showing 0 of 5 games` vilket gav användaren intrycket av att inga spel matchade filtret.
+
+Integrationstestet bekräftade det första scenariot. De övriga två identifierades genom att analysera koden.
+
+#### Åtgärd
+
+Jag skapade en gemensam variabel, `isReady`, som kontrollerar att båda API-anropen är avslutade OCH att inga fel har uppstått.
+
+```tsx
+const isReady = !isLoading && !isLoadingAll && !error && !errorAll
+```
+
+Jag använde sedan `isReady` för att styra visningen av spelräknaren samt meddelandena för tomt spelbibliotek och tomma sökresultat.
+
+Jag uppdaterade även laddnings- och felmeddelandena för att ta hänsyn till båda API-anropen.
+
+Efter åtgärden passerade det tidigare misslyckade integrationstestet.
+
+### Reflektion
+
+En lärdom jag tar med mig från denna kurs är att mockning är särskilt användbart när jag vill testa situationer som är svåra att framkalla själv. I Questlog kunde jag t.ex. testa hur appen hanterar ett tomt spelbibliotek utan att behöva ta bort alla mina spel. Jag kunde även simulera ett serverfel utan att det faktiskt var något fel på API:t. Även om det inte varit aktuellt för mig i detta projekt har jag också fått med mig kunskapen om att mockning kan göra tester snabbare och minska kostnaderna om man använder ett API som tar betalt per anrop.
+
+Om jag däremot vill kontrollera att ett spel som jag har lagt till faktiskt har sparats skulle jag inte mocka anropet. Med ett mockat anrop hade jag bara kunnat kontrollera hur appen reagerar på en lyckad sparning och risken är då att testet blir grönt trots att spelet aldrig sparades i databasen.
+
+Jag har använt AI som bollplank när jag fastnat och för att få förklaringar till sådant jag haft svårt att förstå. Jag fick även hjälp att identifiera en möjlig bugg i spelräknaren som jag sedan kunde bekräfta genom att utöka ett av mina integrationstester. Det jag tyckte var intressant var att mitt ursprungliga test faktiskt var grönt trots att det fanns en bugg. Jag hade ju kontrollerat att felmeddelandet visades men inte tänkt på att även kontrollera vad som inte skulle visas.
+
+### Testresultat
+
+#### Enhets- och integrationstester (Vitest)
+
+![Enhets- och integrationstester](src/assets/screenshots/vitest_results.png)
+
+#### Komponenttester (Cypress)
+
+![GameForm](src/assets/screenshots/gameform_results.png)
+
+![StatusFilter](src/assets/screenshots/statusfilter_results.png)
 
 ## Teknik
 
