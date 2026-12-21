@@ -10,7 +10,12 @@ const Games = () => {
   const [filter, setFilter] = useLocalStorage<Status | null>('gameFilter', null)
   const { isLoading, error, games } = useGames(filter)
   const [search, setSearch] = useState('')
-  const { isLoading: isLoadingAll, games: allGames } = useGames(null)
+  const {
+    isLoading: isLoadingAll,
+    games: allGames,
+    error: errorAll,
+  } = useGames(null)
+  const isReady = !isLoading && !isLoadingAll && !error && !errorAll
 
   const visibleGames = filterGames(games, search)
 
@@ -32,32 +37,30 @@ const Games = () => {
           className="w-full rounded-lg border border-text-primary/10 bg-surface px-4 py-2 text-text-primary placeholder:text-text-secondary focus:border-accent focus:outline-none xl:w-72 xl:shrink-0"
         />
       </div>
-      {!isLoading && !isLoadingAll && (
+      {isReady && (
         <p className="text-sm text-text-secondary mb-3">
           Showing {visibleGames.length} of {allGames.length} games
         </p>
       )}
-      {isLoading && (
+      {(isLoading || isLoadingAll) && (
         <p className="mt-6 text-text-secondary">Loading games...</p>
       )}
 
-      {error && (
-        <p className="mt-6 text-error">Could not load games: {error}</p>
-      )}
+      {error || errorAll ? (
+        <p className="mt-6 text-error">
+          Could not load games: {error || errorAll}
+        </p>
+      ) : null}
 
-      {!isLoading && !isLoadingAll && !error && allGames.length === 0 && (
+      {isReady && allGames.length === 0 && (
         <p className="mt-6 text-text-secondary">
           You have no games yet. Add your first game from the menu.
         </p>
       )}
 
-      {!isLoading &&
-        !isLoadingAll &&
-        !error &&
-        allGames.length > 0 &&
-        visibleGames.length === 0 && (
-          <p className="mt-6 text-text-secondary">No games found.</p>
-        )}
+      {isReady && allGames.length > 0 && visibleGames.length === 0 && (
+        <p className="mt-6 text-text-secondary">No games found.</p>
+      )}
 
       <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {visibleGames.map((game) => (
