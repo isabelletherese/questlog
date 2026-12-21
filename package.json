@@ -4,12 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "test:e2e": "cypress run --e2e",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest",
+    "test": "vitest run && cypress run --component",
+    "test:watch": "vitest",
+    "test:e2e": "cypress run --e2e",
     "cypress": "cypress open"
   },
   "dependencies": {
